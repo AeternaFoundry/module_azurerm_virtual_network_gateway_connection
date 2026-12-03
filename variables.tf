@@ -127,6 +127,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_network_gateway_connections : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        contains(["ExpressRoute", "IPsec", "Vnet2Vnet"], v.type)
+      )
+    ])
+    error_message = "must be one of: ExpressRoute, IPsec, Vnet2Vnet"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
         v.authorization_key == null || (length(v.authorization_key) > 0)
       )
     ])
@@ -139,6 +155,78 @@ EOT
       )
     ])
     error_message = "must be between 0 and 32000"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.connection_protocol == null || (contains(["IKEv1", "IKEv2"], v.connection_protocol))
+      )
+    ])
+    error_message = "must be one of: IKEv1, IKEv2"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.connection_mode == null || (contains(["Default", "InitiatorOnly", "ResponderOnly"], v.connection_mode))
+      )
+    ])
+    error_message = "must be one of: Default, InitiatorOnly, ResponderOnly"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (contains(["DHGroup1", "DHGroup14", "DHGroup2", "DHGroup24", "DHGroup2048", "ECP384", "ECP256", "None"], v.ipsec_policy.dh_group))
+      )
+    ])
+    error_message = "must be one of: DHGroup1, DHGroup14, DHGroup2, DHGroup24, DHGroup2048, ECP384, ECP256, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (contains(["AES192", "AES128", "AES256", "DES", "DES3", "GCMAES128", "GCMAES256"], v.ipsec_policy.ike_encryption))
+      )
+    ])
+    error_message = "must be one of: AES192, AES128, AES256, DES, DES3, GCMAES128, GCMAES256"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (contains(["GCMAES128", "GCMAES256", "MD5", "SHA1", "SHA384", "SHA256"], v.ipsec_policy.ike_integrity))
+      )
+    ])
+    error_message = "must be one of: GCMAES128, GCMAES256, MD5, SHA1, SHA384, SHA256"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (contains(["AES192", "AES128", "AES256", "DES", "DES3", "GCMAES192", "GCMAES128", "GCMAES256", "None"], v.ipsec_policy.ipsec_encryption))
+      )
+    ])
+    error_message = "must be one of: AES192, AES128, AES256, DES, DES3, GCMAES192, GCMAES128, GCMAES256, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (contains(["GCMAES192", "GCMAES128", "GCMAES256", "MD5", "SHA1", "SHA256"], v.ipsec_policy.ipsec_integrity))
+      )
+    ])
+    error_message = "must be one of: GCMAES192, GCMAES128, GCMAES256, MD5, SHA1, SHA256"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (contains(["ECP384", "ECP256", "None", "PFSMM", "PFS1", "PFS14", "PFS2", "PFS24", "PFS2048"], v.ipsec_policy.pfs_group))
+      )
+    ])
+    error_message = "must be one of: ECP384, ECP256, None, PFSMM, PFS1, PFS14, PFS2, PFS24, PFS2048"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ipsec_policy == null || (v.ipsec_policy.sa_datasize == null || (v.ipsec_policy.sa_datasize >= 0 && v.ipsec_policy.sa_datasize <= 2147483647))
+      )
+    ])
+    error_message = "must be between 0 and 2147483647"
   }
   validation {
     condition = alltrue([
@@ -156,6 +244,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 29 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
