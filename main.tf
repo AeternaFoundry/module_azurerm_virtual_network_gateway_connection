@@ -56,6 +56,16 @@ resource "azurerm_virtual_network_gateway_connection" "virtual_network_gateway_c
     }
   }
 
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
+
   dynamic "traffic_selector_policy" {
     for_each = each.value.traffic_selector_policy != null ? each.value.traffic_selector_policy : []
     content {

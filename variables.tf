@@ -9,8 +9,8 @@ Required:
     - virtual_network_gateway_id
 Optional:
     - authorization_key
-    - authorization_key_key_vault_id (alternative to authorization_key - read from Key Vault instead)
-    - authorization_key_key_vault_secret_name (alternative to authorization_key - read from Key Vault instead)
+    - authorization_key_key_vault_id (with authorization_key_key_vault_secret_name, reads authorization_key from Key Vault instead)
+    - authorization_key_key_vault_secret_name (with authorization_key_key_vault_id, reads authorization_key from Key Vault instead)
     - bgp_enabled
     - connection_mode
     - connection_protocol
@@ -25,8 +25,8 @@ Optional:
     - private_link_fast_path_enabled
     - routing_weight
     - shared_key
-    - shared_key_key_vault_id (alternative to shared_key - read from Key Vault instead)
-    - shared_key_key_vault_secret_name (alternative to shared_key - read from Key Vault instead)
+    - shared_key_key_vault_id (with shared_key_key_vault_secret_name, reads shared_key from Key Vault instead)
+    - shared_key_key_vault_secret_name (with shared_key_key_vault_id, reads shared_key from Key Vault instead)
     - tags
     - use_policy_based_traffic_selectors
     - custom_bgp_addresses (block):
@@ -41,6 +41,11 @@ Optional:
         - pfs_group (required)
         - sa_datasize (optional)
         - sa_lifetime (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
     - traffic_selector_policy (block):
         - local_address_cidrs (required)
         - remote_address_cidrs (required)
@@ -86,6 +91,12 @@ EOT
       pfs_group        = string
       sa_datasize      = optional(number)
       sa_lifetime      = optional(number)
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
     }))
     traffic_selector_policy = optional(list(object({
       local_address_cidrs  = list(string)
