@@ -57,26 +57,26 @@ EOT
     resource_group_name                     = string
     type                                    = string
     virtual_network_gateway_id              = string
-    shared_key                              = optional(string)
-    shared_key_key_vault_id                 = optional(string)
-    shared_key_key_vault_secret_name        = optional(string)
-    routing_weight                          = optional(number)
-    private_link_fast_path_enabled          = optional(bool)
-    peer_virtual_network_gateway_id         = optional(string)
-    local_network_gateway_id                = optional(string)
-    local_azure_ip_address_enabled          = optional(bool)
-    ingress_nat_rule_ids                    = optional(set(string))
-    egress_nat_rule_ids                     = optional(set(string))
-    express_route_circuit_id                = optional(string)
-    tags                                    = optional(map(string))
-    dpd_timeout_seconds                     = optional(number)
-    connection_protocol                     = optional(string)
-    connection_mode                         = optional(string)
-    bgp_enabled                             = optional(bool)
     authorization_key                       = optional(string)
     authorization_key_key_vault_id          = optional(string)
     authorization_key_key_vault_secret_name = optional(string)
+    bgp_enabled                             = optional(bool)
+    connection_mode                         = optional(string)
+    connection_protocol                     = optional(string)
+    dpd_timeout_seconds                     = optional(number)
+    egress_nat_rule_ids                     = optional(set(string))
+    express_route_circuit_id                = optional(string)
     express_route_gateway_bypass            = optional(bool)
+    ingress_nat_rule_ids                    = optional(set(string))
+    local_azure_ip_address_enabled          = optional(bool)
+    local_network_gateway_id                = optional(string)
+    peer_virtual_network_gateway_id         = optional(string)
+    private_link_fast_path_enabled          = optional(bool)
+    routing_weight                          = optional(number)
+    shared_key                              = optional(string)
+    shared_key_key_vault_id                 = optional(string)
+    shared_key_key_vault_secret_name        = optional(string)
+    tags                                    = optional(map(string))
     use_policy_based_traffic_selectors      = optional(bool)
     custom_bgp_addresses = optional(object({
       primary   = string
@@ -103,6 +103,22 @@ EOT
       remote_address_cidrs = list(string)
     })))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        (v.authorization_key_key_vault_id == null) == (v.authorization_key_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both authorization_key_key_vault_id and authorization_key_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        (v.shared_key_key_vault_id == null) == (v.shared_key_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both shared_key_key_vault_id and shared_key_key_vault_secret_name, or neither"
+  }
   validation {
     condition = alltrue([
       for k, v in var.virtual_network_gateway_connections : (
@@ -146,10 +162,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_network_gateway_connections : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
         contains(["ExpressRoute", "IPsec", "Vnet2Vnet"], v.type)
       )
     ])
-    error_message = "must be one of: ExpressRoute, IPsec, Vnet2Vnet"
+    error_message = "must be one of: \"ExpressRoute\", \"IPsec\", \"Vnet2Vnet\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.virtual_network_gateway_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -158,6 +190,46 @@ EOT
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.express_route_circuit_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.express_route_circuit_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.egress_nat_rule_ids == null || (alltrue([for x in v.egress_nat_rule_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.ingress_nat_rule_ids == null || (alltrue([for x in v.ingress_nat_rule_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.peer_virtual_network_gateway_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.peer_virtual_network_gateway_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_network_gateway_connections : (
+        v.local_network_gateway_id == null || (can(regex("^(/[^/]+/[^/]+)+$", v.local_network_gateway_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -173,7 +245,7 @@ EOT
         v.connection_protocol == null || (contains(["IKEv1", "IKEv2"], v.connection_protocol))
       )
     ])
-    error_message = "must be one of: IKEv1, IKEv2"
+    error_message = "must be one of: \"IKEv1\", \"IKEv2\""
   }
   validation {
     condition = alltrue([
@@ -181,7 +253,7 @@ EOT
         v.connection_mode == null || (contains(["Default", "InitiatorOnly", "ResponderOnly"], v.connection_mode))
       )
     ])
-    error_message = "must be one of: Default, InitiatorOnly, ResponderOnly"
+    error_message = "must be one of: \"Default\", \"InitiatorOnly\", \"ResponderOnly\""
   }
   validation {
     condition = alltrue([
@@ -189,7 +261,7 @@ EOT
         v.ipsec_policy == null || (contains(["DHGroup1", "DHGroup14", "DHGroup2", "DHGroup24", "DHGroup2048", "ECP384", "ECP256", "None"], v.ipsec_policy.dh_group))
       )
     ])
-    error_message = "must be one of: DHGroup1, DHGroup14, DHGroup2, DHGroup24, DHGroup2048, ECP384, ECP256, None"
+    error_message = "must be one of: \"DHGroup1\", \"DHGroup14\", \"DHGroup2\", \"DHGroup24\", \"DHGroup2048\", \"ECP384\", \"ECP256\", \"None\""
   }
   validation {
     condition = alltrue([
@@ -197,7 +269,7 @@ EOT
         v.ipsec_policy == null || (contains(["AES192", "AES128", "AES256", "DES", "DES3", "GCMAES128", "GCMAES256"], v.ipsec_policy.ike_encryption))
       )
     ])
-    error_message = "must be one of: AES192, AES128, AES256, DES, DES3, GCMAES128, GCMAES256"
+    error_message = "must be one of: \"AES192\", \"AES128\", \"AES256\", \"DES\", \"DES3\", \"GCMAES128\", \"GCMAES256\""
   }
   validation {
     condition = alltrue([
@@ -205,7 +277,7 @@ EOT
         v.ipsec_policy == null || (contains(["GCMAES128", "GCMAES256", "MD5", "SHA1", "SHA384", "SHA256"], v.ipsec_policy.ike_integrity))
       )
     ])
-    error_message = "must be one of: GCMAES128, GCMAES256, MD5, SHA1, SHA384, SHA256"
+    error_message = "must be one of: \"GCMAES128\", \"GCMAES256\", \"MD5\", \"SHA1\", \"SHA384\", \"SHA256\""
   }
   validation {
     condition = alltrue([
@@ -213,7 +285,7 @@ EOT
         v.ipsec_policy == null || (contains(["AES192", "AES128", "AES256", "DES", "DES3", "GCMAES192", "GCMAES128", "GCMAES256", "None"], v.ipsec_policy.ipsec_encryption))
       )
     ])
-    error_message = "must be one of: AES192, AES128, AES256, DES, DES3, GCMAES192, GCMAES128, GCMAES256, None"
+    error_message = "must be one of: \"AES192\", \"AES128\", \"AES256\", \"DES\", \"DES3\", \"GCMAES192\", \"GCMAES128\", \"GCMAES256\", \"None\""
   }
   validation {
     condition = alltrue([
@@ -221,7 +293,7 @@ EOT
         v.ipsec_policy == null || (contains(["GCMAES192", "GCMAES128", "GCMAES256", "MD5", "SHA1", "SHA256"], v.ipsec_policy.ipsec_integrity))
       )
     ])
-    error_message = "must be one of: GCMAES192, GCMAES128, GCMAES256, MD5, SHA1, SHA256"
+    error_message = "must be one of: \"GCMAES192\", \"GCMAES128\", \"GCMAES256\", \"MD5\", \"SHA1\", \"SHA256\""
   }
   validation {
     condition = alltrue([
@@ -229,7 +301,7 @@ EOT
         v.ipsec_policy == null || (contains(["ECP384", "ECP256", "None", "PFSMM", "PFS1", "PFS14", "PFS2", "PFS24", "PFS2048"], v.ipsec_policy.pfs_group))
       )
     ])
-    error_message = "must be one of: ECP384, ECP256, None, PFSMM, PFS1, PFS14, PFS2, PFS24, PFS2048"
+    error_message = "must be one of: \"ECP384\", \"ECP256\", \"None\", \"PFSMM\", \"PFS1\", \"PFS14\", \"PFS2\", \"PFS24\", \"PFS2048\""
   }
   validation {
     condition = alltrue([
@@ -255,6 +327,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
